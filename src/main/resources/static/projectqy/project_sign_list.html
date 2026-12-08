@@ -79,7 +79,7 @@
     </div>
     <div class="table-card">
         <div class="toolbar-btns">
-            <button type="button" class="layui-btn btn-blue" id="uploadContractBtn"><i class="layui-icon">&#xe67c;</i> 上传合同</button>
+            <button type="button" class="layui-btn btn-blue" id="uploadContractBtn"><i class="layui-icon">&#xe67c;</i> 合同信息维护</button>
         </div>
         <table id="signTable" lay-filter="signTable"></table>
     </div>
@@ -126,14 +126,14 @@ layui.use(['table', 'layer', 'form'], function(){
             {type: 'numbers', title: '序号', width: 60, align: 'center'},
             {field: 'projectName', title: '项目名称', minWidth: 180},
             {field: 'projectNo', title: '项目编号', width: 140, align: 'center'},
-            {field: 'area', title: '项目地址', width: 130, align: 'center'},
-            {field: 'projectAmount', title: '项目金额(元)', width: 130, align: 'right', templet: function(d){
-                return d.projectAmount != null ? parseFloat(d.projectAmount).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2}) : '-';
-            }},
-            {field: 'winBidAmount', title: '中标金额/费率', width: 130, align: 'center', templet: function(d){
+            //{field: 'area', title: '项目地址', width: 130, align: 'center'},
+            //{field: 'projectAmount', title: '项目金额(元)', width: 130, align: 'right', templet: function(d){
+           //     return d.projectAmount != null ? parseFloat(d.projectAmount).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2}) : '-';
+          //  }},
+            {field: 'winBidAmount', title: '中标金额', width: 130, align: 'center', templet: function(d){
                 return d.winBidAmount || '-';
             }},
-            {field: 'contractAmount', title: '合同金额', width: 130, align: 'center', templet: function(d){
+            {field: 'contractAmount', title: '合同金额(元)', width: 130, align: 'center', templet: function(d){
                 return d.contractAmount || '-';
             }},
             {field: 'fileName', title: '中标通知书', width: 130, align: 'center', templet: function(d){
@@ -157,7 +157,7 @@ layui.use(['table', 'layer', 'form'], function(){
                 return dateStr;
             }},
             {field: 'techUserName', title: '技术负责人', width: 100, align: 'center'},
-            {field: 'techUserPhone', title: '手机号', width: 120, align: 'center'},
+            //{field: 'techUserPhone', title: '手机号', width: 120, align: 'center'},
             {title: '操作', width: 180, align: 'center', fixed: 'right', toolbar: '#signRowToolbar'}
         ]],
         done: function(res) {
@@ -223,17 +223,13 @@ layui.use(['table', 'layer', 'form'], function(){
             return;
         }
         if (checkData.length > 1) {
-            layer.msg('上传合同只能选择一个项目，请取消多余的选择', {icon: 5});
+            layer.msg('只能选择一个项目，请取消多余的选择', {icon: 5});
             return;
         }
         var selectedProject = checkData[0];
-        if (selectedProject.isSign === 1) {
-            layer.msg('该项目已签约，无需重复上传合同', {icon: 5});
-            return;
-        }
         layer.open({
             type: 2,
-            title: '上传合同 - ' + selectedProject.projectName,
+            title: '合同信息维护 - ' + selectedProject.projectName,
             area: ['950px', '700px'],
             content: '/projectqy/sign_contract.html?projectId=' + selectedProject.id,
             maxmin: true,

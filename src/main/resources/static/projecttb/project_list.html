@@ -242,7 +242,7 @@ layui.use(['table', 'layer', 'form', 'upload'], function(){
                 type: 2,
                 title: '编辑项目',
                 area: ['900px', '600px'],
-                content: '/projecttb/project_add.html?id=' + data.id,
+                content: '/projecttb/project_edit.html?id=' + data.id,
                 end: function(){ table.reload('projectTable'); }
             });
         } else if (obj.event === 'delete') {

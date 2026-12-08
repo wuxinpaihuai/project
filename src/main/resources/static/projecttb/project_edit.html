@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑项目</title>
+    <link rel="stylesheet" href="/layui/css/layui.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: #fff; font-family: "Microsoft YaHei", sans-serif; padding: 15px 20px; }
+        .form-container { max-width: 850px; margin: 0 auto; }
+        .layui-form-item { margin-bottom: 12px; }
+        .layui-form-label { width: 100px !important; padding: 9px 10px 9px 0; }
+        .layui-input-block { margin-left: 100px !important; }
+        .layui-input { height: 38px; line-height: 38px; }
+        .required-star { color: red; margin-right: 3px; }
+        .btn-group { margin-top: 20px; padding-left: 100px; }
+        .btn-green { background-color: #86c566 !important; color: #fff !important; border-color: #86c566 !important; }
+        .btn-green:hover { background-color: #7ab857 !important; }
+        /* 双列布局 */
+        .row-group { display: flex; gap: 0; }
+        .row-group .col-item { flex: 1; min-width: 0; }
+        .row-group .col-item .layui-form-item { margin-bottom: 12px; }
+        .row-group .col-item .layui-form-label { width: 100px !important; }
+        .row-group .col-item .layui-input-block { margin-left: 100px !important; }
+        /* 分割线标题 */
+        .section-title {
+            font-size: 14px; font-weight: bold; color: #333; padding: 10px 0 8px;
+            border-bottom: 2px solid #86c566; margin-bottom: 12px;
+        }
+        .section-title:first-child { margin-top: 0; }
+        /* 附件上传 */
+        .file-list { margin-top: 8px; }
+        .file-item {
+            display: flex; align-items: center; padding: 6px 10px; margin-bottom: 4px;
+            background: #f8f8f8; border-radius: 4px; border: 1px solid #e6e6e6;
+        }
+        .file-item .file-name { flex: 1; font-size: 13px; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-item .file-remove { color: #ff5722; cursor: pointer; font-size: 18px; margin-left: 10px; }
+        .file-item .file-remove:hover { color: #d32f2f; }
+        .upload-btn-wrap { margin-top: 6px; }
+
+        /* ★★★ 可搜索用户下拉组件（业务员 / 技术负责人通用）★★★ */
+        /* 核心：解决 Layui .layui-form-item 默认 overflow:hidden 裁剪下拉框的问题 */
+        .us-form-item,
+        .us-form-item .layui-input-block { overflow: visible !important; }
+        .us-wrap { position: relative; overflow: visible !important; }
+        .us-wrap .us-input-wrap { position: relative; }
+        .us-wrap .us-input-wrap input.layui-input { padding-right: 30px; cursor: text; }
+        .us-wrap .us-input-wrap .us-arrow {
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+            font-size: 14px; color: #999; cursor: pointer; transition: transform 0.2s;
+            user-select: none;
+        }
+        .us-wrap .us-input-wrap .us-arrow.open { transform: translateY(-50%) rotate(180deg); }
+        .us-wrap .us-dropdown {
+            position: absolute; top: 42px; left: 0; width: 100%;
+            background: #fff; border: 1px solid #d2d2d2;
+            z-index: 99999; display: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            border-radius: 0 0 4px 4px;
+            overflow: visible !important;
+        }
+        .us-wrap .us-dropdown .us-list { max-height: 220px; overflow-y: auto; }
+        .us-wrap .us-dropdown .us-list .us-item {
+            padding: 9px 12px; cursor: pointer; font-size: 13px; color: #333;
+            border-bottom: 1px solid #f2f2f2;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .us-wrap .us-dropdown .us-list .us-item:hover { background: #f0f7ff; }
+        .us-wrap .us-dropdown .us-list .us-item.active { background: #e8f5e0; color: #5a9e3e; font-weight: bold; }
+        .us-wrap .us-dropdown .us-list .us-item .item-phone { color: #999; font-size: 12px; }
+        .us-wrap .us-dropdown .us-list .us-empty { padding: 15px; text-align: center; color: #999; font-size: 13px; }
+    </style>
+</head>
+<body>
+<form class="layui-form form-container" lay-filter="projectForm" id="projectForm">
+    <input type="hidden" name="id" id="projectId" value="">
+
+    <!-- 基本信息 -->
+    <div class="section-title">基本信息</div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label"><span class="required-star">*</span>项目名称</label>
+                <div class="layui-input-block">
+                    <input type="text" name="projectName" id="projectName" lay-verify="required" placeholder="请输入项目名称" class="layui-input" maxlength="255">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">项目编号</label>
+                <div class="layui-input-block">
+                    <input type="text" name="projectNo" id="projectNo" lay-verify="required" placeholder="请输入项目编号" class="layui-input" maxlength="255">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">项目类型</label>
+                <div class="layui-input-block">
+                    <select name="projectType" id="projectType" lay-filter="projectTypeFilter">
+                        <option value="">请选择项目类型</option>
+                        <option value="1">环评</option>
+                        <option value="2">场调</option>
+                        <option value="3">应急预案</option>
+                        <option value="4">验收</option>
+                        <option value="5">环评入围</option>
+                        <option value="6">场调入围</option>
+                        <option value="7">环保咨询</option>
+                        <option value="8">环评+验收</option>
+                        <option value="10">水污染治理</option>
+                        <option value="20">大气污染治理</option>
+                        <option value="30">污染土壤修复</option>
+                        <option value="99">其他</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">项目地址</label>
+                <div class="layui-input-block">
+                    <input type="text" name="area" id="area" placeholder="请输入项目所在地址" class="layui-input" maxlength="100">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">招标类型</label>
+                <div class="layui-input-block">
+                    <select name="bidType" id="bidType">
+                        <option value="">请选择招标类型</option>
+                        <option value="1">公开招标</option>
+                        <option value="2">邀请招标</option>
+                        <option value="3">竞争性谈判</option>
+                        <option value="4">单一来源</option>
+                        <option value="5">询价</option>
+                        <option value="6">竞争性磋商</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">评标方式</label>
+                <div class="layui-input-block">
+                    <select name="bidWay" id="bidWay">
+                        <option value="">请选择评标方式</option>
+                        <option value="1">综合评分法</option>
+                        <option value="3">竞争性磋商</option>
+                        <option value="4">询价采购</option>
+                        <option value="5">单一来源采购</option>
+                        <option value="6">框架协议采购</option>
+                        <option value="7">电子竞价</option>
+                        <option value="8">均价比选</option>
+                        <option value="9">最低价中标</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">项目来源</label>
+                <div class="layui-input-block">
+                     <select name="projectSource" id="projectSource">
+                        <option value="">请选择项目来源</option>
+                        <option value="1">自拓非招投标</option>
+                        <option value="2">自拓+招投标</option>
+                        <option value="3">渠道维护非招投标</option>
+                        <option value="4">渠道维护+招投标</option>
+                        <option value="5">公开招投标</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">项目周期(天)</label>
+                <div class="layui-input-block">
+                    <input type="number" name="projectCycle" id="projectCycle" placeholder="请输入项目周期（天）" class="layui-input" min="0">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 业主信息 -->
+    <div class="section-title">业主信息</div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">业主单位</label>
+                <div class="layui-input-block">
+                    <input type="text" name="ownerCompany" id="ownerCompany" placeholder="请输入业主单位" class="layui-input" maxlength="255">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">联系人</label>
+                <div class="layui-input-block">
+                    <input type="text" name="ownerContact" id="ownerContact" placeholder="请输入联系人" class="layui-input" maxlength="50">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">联系方式</label>
+                <div class="layui-input-block">
+                    <input type="text" name="ownerPhone" id="ownerPhone" placeholder="请输入联系方式" class="layui-input" maxlength="20">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">职位</label>
+                <div class="layui-input-block">
+                    <input type="text" name="ownerPost" id="ownerPost" placeholder="请输入职位" class="layui-input" maxlength="50">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 业务员信息 ★★★ 关键：us-form-item 类解决 overflow:hidden 裁剪 ★★★ -->
+    <div class="section-title">业务员信息</div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item us-form-item">
+                <label class="layui-form-label">业务员</label>
+                <div class="layui-input-block us-wrap" id="bizUserWrap">
+                    <input type="hidden" id="bisnessUserId" name="bisnessUserId" value="">
+                    <div class="us-input-wrap">
+                        <input type="text" id="bisnessUserName" name="bisnessUserName" placeholder="请选择业务员（可搜索）" class="layui-input" autocomplete="off">
+                        <i class="layui-icon us-arrow" id="bizArrow">&#xe623;</i>
+                    </div>
+                    <div class="us-dropdown" id="bizDropdown">
+                        <div class="us-list" id="bizList">
+                            <div class="us-empty">点击输入框加载用户数据</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">业务员手机</label>
+                <div class="layui-input-block">
+                    <input type="text" id="bisnessUserPhone" name="bisnessUserPhone" placeholder="选择业务员后自动填充" class="layui-input" readonly style="background:#f2f2f2; cursor:not-allowed;">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+     <!-- 技术负责人信息 -->
+    <div class="section-title">技术负责人信息</div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item us-form-item">
+                <label class="layui-form-label">技术负责人</label>
+                <div class="layui-input-block us-wrap" id="techUserWrap">
+                    <input type="hidden" id="techUserId" name="techUserId" value="">
+                    <div class="us-input-wrap">
+                        <input type="text" id="techUserName" name="techUserName" placeholder="请选择技术负责人（可搜索）" class="layui-input" autocomplete="off">
+                        <i class="layui-icon us-arrow" id="techArrow">&#xe623;</i>
+                    </div>
+                    <div class="us-dropdown" id="techDropdown">
+                        <div class="us-list" id="techList">
+                            <div class="us-empty">点击输入框加载用户数据</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">负责人手机</label>
+                <div class="layui-input-block">
+                    <input type="text" id="techUserPhone" name="techUserPhone" placeholder="选择技术负责人后自动填充" class="layui-input" readonly style="background:#f2f2f2; cursor:not-allowed;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 招标信息 -->
+    <div class="section-title">招标信息</div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">招标网站</label>
+                <div class="layui-input-block">
+                    <input type="text" name="bidWebsite" id="bidWebsite" placeholder="请输入招标网站" class="layui-input" maxlength="100">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">报价类型</label>
+                <div class="layui-input-block">
+                    <select name="priceType" id="priceType">
+                        <option value="">请选择报价类型</option>
+                        <option value="1">金额</option>
+                        <option value="0">其他</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="layui-form-item">
+        <label class="layui-form-label">招标网址</label>
+        <div class="layui-input-block">
+            <input type="text" name="bidUrl" id="bidUrl" placeholder="请输入招标网址" class="layui-input" maxlength="500">
+        </div>
+    </div>
+
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">质疑截止时间</label>
+                <div class="layui-input-block">
+                    <input type="text" name="questionEndTime" id="questionEndTime" placeholder="请选择时间" class="layui-input" readonly>
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">投标时间</label>
+                <div class="layui-input-block">
+                    <input type="text" name="bidTime" id="bidTime" placeholder="请选择投标时间" class="layui-input" readonly >
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 费用信息 -->
+    <div class="section-title">费用信息</div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">项目金额</label>
+                <div class="layui-input-block">
+                    <input type="number" name="projectAmount" id="projectAmount" placeholder="请输入项目金额" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">限价单位</label>
+                <div class="layui-input-block">
+                    <input type="text" name="priceUnit" id="priceUnit" value= "元" placeholder="请输入限价单位" class="layui-input" maxlength="20">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">最高限价</label>
+                <div class="layui-input-block">
+                    <input type="number" name="maxPrice" id="maxPrice" placeholder="请输入最高限价" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">最低限价</label>
+                <div class="layui-input-block">
+                    <input type="number" name="minPrice" id="minPrice" placeholder="请输入最低限价" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">标书费</label>
+                <div class="layui-input-block">
+                    <input type="number" name="bidDocumentFee" id="bidDocumentFee" placeholder="请输入标书费" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">标书装订费</label>
+                <div class="layui-input-block">
+                    <input type="number" name="documentBindingFee" id="documentBindingFee" placeholder="请输入标书装订费" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">平台使用费</label>
+                <div class="layui-input-block">
+                    <input type="number" name="platformFee" id="platformFee" placeholder="请输入平台使用费" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">中标代理费</label>
+                <div class="layui-input-block">
+                    <input type="number" name="agencyFee" id="agencyFee" placeholder="请输入中标代理费" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row-group">
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">投标保证金</label>
+                <div class="layui-input-block">
+                    <input type="number" name="bidDeposit" id="bidDeposit" placeholder="请输入投标保证金" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+        <div class="col-item">
+            <div class="layui-form-item">
+                <label class="layui-form-label">合同履约保证金</label>
+                <div class="layui-input-block">
+                    <input type="number" name="contractDeposit" id="contractDeposit" placeholder="请输入合同履约保证金" class="layui-input" step="0.01">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 其他信息 -->
+    <div class="section-title">其他信息</div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">资质要求</label>
+        <div class="layui-input-block">
+            <textarea name="qualificationRequire" id="qualificationRequire" placeholder="请输入资质要求" class="layui-textarea" style="height:80px;"></textarea>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">评分办法</label>
+        <div class="layui-input-block">
+            <textarea name="scoreMethod" id="scoreMethod" placeholder="请输入评分办法" class="layui-textarea" style="height:80px;"></textarea>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">项目详情</label>
+        <div class="layui-input-block">
+            <textarea name="contentDetail" id="contentDetail" placeholder="请输入项目详情" class="layui-textarea" style="height:80px;"></textarea>
+        </div>
+    </div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">备注</label>
+        <div class="layui-input-block">
+            <textarea name="remark" id="remark" placeholder="请输入备注" class="layui-textarea" style="height:80px;"></textarea>
+        </div>
+    </div>
+
+    <!-- 附件上传 -->
+    <div class="section-title">附件</div>
+    <div class="layui-form-item">
+        <label class="layui-form-label">上传附件</label>
+        <div class="layui-input-block">
+            <div class="file-list" id="fileList"></div>
+            <div class="upload-btn-wrap">
+                <button type="button" class="layui-btn layui-btn-sm btn-green" id="uploadBtn">
+                    <i class="layui-icon">&#xe67c;</i>上传文件
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="btn-group">
+        <button type="button" class="layui-btn btn-green" lay-submit lay-filter="projectSubmit" id="submitBtn">保存</button>
+        <button type="button" class="layui-btn layui-btn-primary" onclick="closeWindow()">取消</button>
+    </div>
+</form>
+
+<script src="/layui/layui.js"></script>
+<script>
+var token = localStorage.getItem('token');
+var isEditMode = false;
+var uploadedFiles = [];
+
+function getQueryString(name) {
+    var reg = new RegExp("(^|&)" + name + "=([^&]*)(&|$)", "i");
+    var r = window.location.search.substr(1).match(reg);
+    if (r != null) return decodeURIComponent(r[2]);
+    return null;
+}
+
+function closeWindow() {
+    var index = parent.layer.getFrameIndex(window.name);
+    parent.layer.close(index);
+}
+
+function renderFileList() {
+    var html = '';
+    uploadedFiles.forEach(function(file, idx) {
+        html += '<div class="file-item">';
+        html += '  <span class="file-name" title="' + file.originalName + '">' + file.originalName + '</span>';
+        html += '  <i class="layui-icon file-remove" data-idx="' + idx + '">&#xe640;</i>';
+        html += '</div>';
+    });
+    document.getElementById('fileList').innerHTML = html;
+    document.querySelectorAll('.file-remove').forEach(function(el) {
+        el.addEventListener('click', function() {
+            var idx = parseInt(this.getAttribute('data-idx'));
+            uploadedFiles.splice(idx, 1);
+            renderFileList();
+        });
+    });
+}
+
+layui.use(['form', 'layer', 'laydate', 'upload'], function(){
+    var form = layui.form;
+    var layer = layui.layer;
+    var $ = layui.$ || layui.jquery;
+    var laydate = layui.laydate;
+    var upload = layui.upload;
+
+    console.log('[project_add] layui.use callback executed, $ =', typeof $);
+
+    var projectId = getQueryString('id');
+    isEditMode = !!projectId;
+
+    if (isEditMode) {
+        document.getElementById('projectId').value = projectId;
+        document.title = '编辑项目';
+    }
+
+    // 日期选择器
+    laydate.render({ elem: '#questionEndTime', type: 'datetime', format: 'yyyy-MM-dd HH:mm:ss' });
+    laydate.render({ elem: '#bidTime', type: 'datetime', format: 'yyyy-MM-dd HH:mm:ss' });
+
+    // ★★★ 业务员可搜索下拉组件 - 使用原生DOM + jQuery混合确保可靠性 ★★★
+    /* ==================== 可搜索用户下拉组件（工厂函数） ==================== */
+    function createUserSelect(cfg) {
+        var inputEl = document.getElementById(cfg.inputId);
+        var dropdownEl = document.getElementById(cfg.dropdownId);
+        var listEl = document.getElementById(cfg.listId);
+        var arrowEl = document.getElementById(cfg.arrowId);
+        var hiddenEl = document.getElementById(cfg.hiddenId);
+        var phoneEl = document.getElementById(cfg.phoneId);
+        var wrapEl = document.getElementById(cfg.wrapId);
+
+        var allUsers = [];
+        var usersLoaded = false;
+        var selectedUserName = '';
+
+        function loadUsers(callback) {
+            $.ajax({
+                url: '/sys/user/searchByName',
+                type: 'GET',
+                headers: {token: token},
+                data: {name: ''},
+                success: function (res) {
+                    if (res.code === 200 && res.data) {
+                        allUsers = res.data;
+                        usersLoaded = true;
+                        if (callback) callback();
+                    } else {
+                        allUsers = [];
+                        usersLoaded = false;
+                        listEl.innerHTML = '<div class="us-empty">暂无用户数据</div>';
+                    }
+                },
+                error: function () {
+                    allUsers = [];
+                    usersLoaded = false;
+                    listEl.innerHTML = '<div class="us-empty">加载失败，请重试</div>';
+                }
+            });
+        }
+
+        function clearSelection() {
+            hiddenEl.value = '';
+            phoneEl.value = '';
+            selectedUserName = '';
+        }
+
+        function setSelection(user) {
+            if (!user) { clearSelection(); return; }
+            hiddenEl.value = user.id || '';
+            inputEl.value = user.realName || '';
+            phoneEl.value = user.phone || '';
+            selectedUserName = user.realName || '';
+        }
+
+        function syncSelectionByInput() {
+            var keyword = inputEl.value.trim();
+            if (!keyword) { clearSelection(); return; }
+            var currentId = hiddenEl.value;
+            if (currentId) {
+                var matched = allUsers.find(function (u) { return u.id == currentId; });
+                if (matched && matched.realName === keyword) { setSelection(matched); return; }
+            }
+            var matchedByName = allUsers.find(function (u) { return u.realName === keyword; });
+            if (matchedByName) { setSelection(matchedByName); } else { clearSelection(); }
+        }
+
+        function renderList(keyword) {
+            var currentId = hiddenEl.value;
+            var list = allUsers;
+            if (keyword) {
+                var kw = keyword.toLowerCase();
+                list = allUsers.filter(function (u) {
+                    return u.realName && u.realName.toLowerCase().indexOf(kw) > -1;
+                });
+            }
+            if (list.length === 0) {
+                listEl.innerHTML = '<div class="us-empty">' + (keyword ? '无匹配用户' : '暂无用户数据') + '</div>';
+                return;
+            }
+            var html = '';
+            list.forEach(function (u) {
+                var cls = (currentId && u.id == currentId) ? ' active' : '';
+                html += '<div class="us-item' + cls + '" data-id="' + u.id + '" data-name="' + (u.realName || '') + '" data-phone="' + (u.phone || '') + '">';
+                html += '  <span>' + (u.realName || '') + '</span>';
+                html += '  <span class="item-phone">' + (u.phone || '') + '</span>';
+                html += '</div>';
+            });
+            listEl.innerHTML = html;
+        }
+
+        function openDropdown() {
+            if (!usersLoaded) {
+                listEl.innerHTML = '<div class="us-empty">加载中...</div>';
+                dropdownEl.style.display = 'block';
+                arrowEl.classList.add('open');
+                loadUsers(function () {
+                    renderList(inputEl.value.trim());
+                    dropdownEl.style.display = 'block';
+                });
+            } else {
+                renderList(inputEl.value.trim());
+                dropdownEl.style.display = 'block';
+                arrowEl.classList.add('open');
+            }
+        }
+
+        function closeDropdown() {
+            dropdownEl.style.display = 'none';
+            arrowEl.classList.remove('open');
+        }
+
+        inputEl.addEventListener('focus', function () { openDropdown(); });
+
+        inputEl.addEventListener('input', function () {
+            var keyword = this.value.trim();
+            if (!usersLoaded) {
+                openDropdown();
+            } else {
+                renderList(keyword);
+                dropdownEl.style.display = 'block';
+                arrowEl.classList.add('open');
+            }
+        });
+
+        inputEl.addEventListener('blur', function () {
+            setTimeout(function () {
+                if (!inputEl.value.trim()) { clearSelection(); return; }
+                if (inputEl.value.trim() !== selectedUserName) { syncSelectionByInput(); }
+            }, 200);
+        });
+
+        arrowEl.addEventListener('click', function (e) {
+            e.stopPropagation();
+            e.preventDefault();
+            if (dropdownEl.style.display !== 'none') {
+                closeDropdown();
+            } else {
+                inputEl.focus();
+                openDropdown();
+            }
+        });
+
+        listEl.addEventListener('mousedown', function (e) {
+            var item = e.target.closest('.us-item');
+            if (!item) return;
+            e.preventDefault();
+            e.stopPropagation();
+            hiddenEl.value = item.getAttribute('data-id');
+            inputEl.value = item.getAttribute('data-name');
+            phoneEl.value = item.getAttribute('data-phone') || '';
+            selectedUserName = inputEl.value;
+            closeDropdown();
+        });
+
+        document.addEventListener('click', function (e) {
+            if (wrapEl && !wrapEl.contains(e.target)) { closeDropdown(); }
+        });
+
+        return { clearSelection: clearSelection };
+    }
+
+    // 业务员下拉
+    createUserSelect({
+        wrapId: 'bizUserWrap', inputId: 'bisnessUserName', dropdownId: 'bizDropdown',
+        listId: 'bizList', arrowId: 'bizArrow', hiddenId: 'bisnessUserId', phoneId: 'bisnessUserPhone'
+    });
+
+    // 技术负责人下拉
+    createUserSelect({
+        wrapId: 'techUserWrap', inputId: 'techUserName', dropdownId: 'techDropdown',
+        listId: 'techList', arrowId: 'techArrow', hiddenId: 'techUserId', phoneId: 'techUserPhone'
+    });
+
+    // 文件上传
+    var uploadInst = upload.render({
+        elem: '#uploadBtn',
+        url: '/file/upload',
+        headers: {token: token},
+        accept: 'file',
+        multiple: true,
+        auto: true,
+        before: function(obj) {
+            layer.load(1);
+        },
+        done: function(res) {
+            layer.closeAll('loading');
+            if (res.code === 200) {
+                uploadedFiles.push({
+                    filePath: res.data,
+                    originalName: res.originalName || res.data
+                });
+                renderFileList();
+            } else {
+                layer.msg(res.msg || '上传失败', {icon: 2});
+            }
+        },
+        error: function() {
+            layer.closeAll('loading');
+            layer.msg('上传出错', {icon: 2});
+        }
+    });
+
+    // 编辑模式：加载项目数据
+    if (isEditMode) {
+        $.ajax({
+            url: '/project/info/get/' + projectId,
+            type: 'GET',
+            headers: {token: token},
+            success: function(res) {
+                if (res.code === 200 && res.data) {
+                    var data = res.data;
+                    document.getElementById('projectName').value = data.projectName || '';
+                    document.getElementById('projectNo').value = data.projectNo || '';
+                    document.getElementById('area').value = data.area || '';
+                    //document.getElementById('projectSource').value = data.projectSource || '';
+                    document.getElementById('ownerCompany').value = data.ownerCompany || '';
+                    document.getElementById('ownerContact').value = data.ownerContact || '';
+                    document.getElementById('ownerPhone').value = data.ownerPhone || '';
+                    document.getElementById('ownerPost').value = data.ownerPost || '';
+                    document.getElementById('bidWebsite').value = data.bidWebsite || '';
+                    document.getElementById('bidUrl').value = data.bidUrl || '';
+                    document.getElementById('priceUnit').value = data.priceUnit || '';
+                    document.getElementById('qualificationRequire').value = data.qualificationRequire || '';
+                    document.getElementById('scoreMethod').value = data.scoreMethod || '';
+                    document.getElementById('contentDetail').value = data.contentDetail || '';
+                    document.getElementById('remark').value = data.remark || '';
+
+                    if (data.projectAmount != null) document.getElementById('projectAmount').value = data.projectAmount;
+                    if (data.maxPrice != null) document.getElementById('maxPrice').value = data.maxPrice;
+                    if (data.minPrice != null) document.getElementById('minPrice').value = data.minPrice;
+                    if (data.bidDocumentFee != null) document.getElementById('bidDocumentFee').value = data.bidDocumentFee;
+                    if (data.documentBindingFee != null) document.getElementById('documentBindingFee').value = data.documentBindingFee;
+                    if (data.platformFee != null) document.getElementById('platformFee').value = data.platformFee;
+                    if (data.agencyFee != null) document.getElementById('agencyFee').value = data.agencyFee;
+                    if (data.bidDeposit != null) document.getElementById('bidDeposit').value = data.bidDeposit;
+                    if (data.contractDeposit != null) document.getElementById('contractDeposit').value = data.contractDeposit;
+
+                    // 下拉框回显
+                    if (data.projectType != null) $('select[name="projectType"]').val(data.projectType.toString());
+                    if (data.bidType != null) $('select[name="bidType"]').val(data.bidType.toString());
+                    if (data.bidWay != null) $('select[name="bidWay"]').val(data.bidWay.toString());
+                    if (data.projectSource != null) $('select[name="projectSource"]').val(data.projectSource.toString());
+                    if (data.priceType != null) $('select[name="priceType"]').val(data.priceType.toString());
+                    if (data.projectCycle != null) document.getElementById('projectCycle').value = data.projectCycle;
+                    form.render('select');
+
+                    // 日期回显
+                    if (data.questionEndTime) document.getElementById('questionEndTime').value = data.questionEndTime.replace('T', ' ');
+                    if (data.bidTime) document.getElementById('bidTime').value = data.bidTime.replace('T', ' ');
+
+                    // 业务员信息回显
+                    if (data.bisnessUserId) document.getElementById('bisnessUserId').value = data.bisnessUserId;
+                    if (data.bisnessUserName) document.getElementById('bisnessUserName').value = data.bisnessUserName;
+                    if (data.bisnessUserPhone) document.getElementById('bisnessUserPhone').value = data.bisnessUserPhone || '';
+                    
+                    // 技术负责人信息回显
+                    if (data.techUserId) document.getElementById('techUserId').value = data.techUserId;
+                    if (data.techUserName) document.getElementById('techUserName').value = data.techUserName;
+                    if (data.techUserPhone) document.getElementById('techUserPhone').value = data.techUserPhone || '';
+                }
+            }
+        });
+
+        // 加载已上传附件
+        $.ajax({
+            url: '/project/info/files/' + projectId,
+            type: 'GET',
+            headers: {token: token},
+            success: function(res) {
+                if (res.code === 200 && res.data) {
+                    res.data.forEach(function(file) {
+                        uploadedFiles.push({
+                            filePath: file.filePath,
+                            originalName: file.originalName || file.filePath
+                        });
+                    });
+                    renderFileList();
+                }
+            }
+        });
+    }
+
+    // 监听提交
+    var isSubmitting = false;
+    form.on('submit(projectSubmit)', function(){
+        if (isSubmitting) return false;
+        isSubmitting = true;
+
+        var projectName = document.getElementById('projectName').value.trim();
+        var projectNo = document.getElementById('projectNo').value.trim();
+        var bidTime = document.getElementById('bidTime').value.trim();
+
+        if (!projectName) { layer.msg('请输入项目名称', {icon: 5}); isSubmitting = false; return false; }
+        //if (!projectNo) { layer.msg('请输入项目编号', {icon: 5}); isSubmitting = false; return false; }
+        //if (!bidTime) { layer.msg('请选择投标时间', {icon: 5}); isSubmitting = false; return false; }
+
+        var $submitBtn = $('#submitBtn');
+        $submitBtn.prop('disabled', true).addClass('layui-btn-disabled').text('保存中...');
+
+        var data = {
+            projectName: projectName,
+            projectNo: projectNo,
+            projectType: $('select[name="projectType"]').val() || null,
+            bidType: $('select[name="bidType"]').val() || null,
+            bidWay: $('select[name="bidWay"]').val() || null,
+            area: document.getElementById('area').value.trim() || null,
+            //projectSource: document.getElementById('projectSource').value.trim() || null,
+            projectSource: $('select[name="projectSource"]').val() || null,
+            ownerCompany: document.getElementById('ownerCompany').value.trim() || null,
+            ownerContact: document.getElementById('ownerContact').value.trim() || null,
+            ownerPhone: document.getElementById('ownerPhone').value.trim() || null,
+            ownerPost: document.getElementById('ownerPost').value.trim() || null,
+            bidWebsite: document.getElementById('bidWebsite').value.trim() || null,
+            bidUrl: document.getElementById('bidUrl').value.trim() || null,
+            priceType: $('select[name="priceType"]').val() || null,
+            projectCycle: document.getElementById('projectCycle').value.trim() || null,
+            projectAmount: document.getElementById('projectAmount').value.trim() || null,
+            maxPrice: document.getElementById('maxPrice').value.trim() || null,
+            minPrice: document.getElementById('minPrice').value.trim() || null,
+            priceUnit: document.getElementById('priceUnit').value.trim() || null,
+            scoreMethod: document.getElementById('scoreMethod').value.trim() || null,
+            bidDocumentFee: document.getElementById('bidDocumentFee').value.trim() || null,
+            platformFee: document.getElementById('platformFee').value.trim() || null,
+            agencyFee: document.getElementById('agencyFee').value.trim() || null,
+            bidDeposit: document.getElementById('bidDeposit').value.trim() || null,
+            contractDeposit: document.getElementById('contractDeposit').value.trim() || null,
+            bisnessUserId: document.getElementById('bisnessUserId').value || null,
+            bisnessUserName: document.getElementById('bisnessUserName').value.trim() || null,
+            bisnessUserPhone: document.getElementById('bisnessUserPhone').value.trim() || null,
+            questionEndTime: document.getElementById('questionEndTime').value.trim() || null,
+            bidTime: bidTime || null,
+            qualificationRequire: document.getElementById('qualificationRequire').value.trim() || null,
+            documentBindingFee: document.getElementById('documentBindingFee').value.trim() || null,
+            remark: document.getElementById('remark').value.trim() || null,
+            contentDetail: document.getElementById('contentDetail').value.trim() || null,
+            
+            techUserId: document.getElementById('techUserId').value || null,
+            techUserName: document.getElementById('techUserName').value.trim() || null,
+            techUserPhone: document.getElementById('techUserPhone').value.trim() || null,
+            
+            fileList: uploadedFiles
+        };
+
+        if (isEditMode) {
+            data.id = parseInt(document.getElementById('projectId').value);
+        }
+
+        var url = isEditMode ? '/project/info/update' : '/project/info/add';
+        var method = isEditMode ? 'PUT' : 'POST';
+
+        $.ajax({
+            url: url,
+            type: method,
+            headers: {token: token},
+            contentType: 'application/json',
+            data: JSON.stringify(data),
+            success: function(res) {
+                if (res.code === 200) {
+                    layer.msg(isEditMode ? '更新成功' : '新增成功', {icon: 1}, function(){
+                        closeWindow();
+                    });
+                } else {
+                    layer.msg(res.msg || '操作失败', {icon: 2});
+                    isSubmitting = false;
+                    $submitBtn.prop('disabled', false).removeClass('layui-btn-disabled').text('保存');
+                }
+            },
+            error: function() {
+                layer.msg('请求失败，请重试', {icon: 2});
+                isSubmitting = false;
+                $submitBtn.prop('disabled', false).removeClass('layui-btn-disabled').text('保存');
+            }
+        });
+        return false;
+    });
+});
+</script>
+</body>
+</html>

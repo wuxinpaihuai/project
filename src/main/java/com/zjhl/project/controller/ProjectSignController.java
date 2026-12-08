@@ -422,11 +422,9 @@ public class ProjectSignController {
         extend.setUpdateTime(LocalDateTime.now());
         projectExtendService.updateById(extend);
 
-        // 2. 保存合同附件到 project_file（stage_type=2，先删旧后存新）
-        QueryWrapper<ProjectFile> fileDeleteWrapper = new QueryWrapper<>();
-        fileDeleteWrapper.eq("project_id", projectId).eq("stage_type", 2);
-        projectFileService.remove(fileDeleteWrapper);
-
+        // 2. 保存新增的合同附件到 project_file（stage_type=2）
+        // 已有附件的删除由前端调 deleteContractFile 即时处理，这里只插入新增附件，
+        // 避免已签约项目再次保存时误删已有附件
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> fileList = (List<Map<String, Object>>) params.get("contractFiles");
         if (fileList != null && !fileList.isEmpty()) {
@@ -608,6 +606,19 @@ public class ProjectSignController {
         }
 
         Long projectId = Long.parseLong(params.get("projectId").toString());
+
+        // 校验收款比例总和不能超过100%
+        String paymentRateStr = (String) params.get("paymentRate");
+        if (paymentRateStr != null && !paymentRateStr.isEmpty()) {
+            BigDecimal usedRate = sumPaymentRate(projectId, null);
+            BigDecimal newRate = new BigDecimal(paymentRateStr);
+            if (usedRate.add(newRate).compareTo(new BigDecimal("100")) > 0) {
+                result.put("code", 400);
+                result.put("msg", "收款比例总和不能超过100%，剩余可填比例：" + new BigDecimal("100").subtract(usedRate).stripTrailingZeros().toPlainString() + "%");
+                return result;
+            }
+        }
+
         SignPayment payment = new SignPayment();
         payment.setProjectId(projectId);
         payment.setPaymentNode((String) params.get("paymentNode"));
@@ -616,7 +627,6 @@ public class ProjectSignController {
         if (receiveAmountStr != null && !receiveAmountStr.isEmpty()) {
             payment.setReceiveAmount(new BigDecimal(receiveAmountStr));
         }
-        String paymentRateStr = (String) params.get("paymentRate");
         if (paymentRateStr != null && !paymentRateStr.isEmpty()) {
             payment.setPaymentRate(new BigDecimal(paymentRateStr));
         }
@@ -653,6 +663,18 @@ public class ProjectSignController {
             return result;
         }
 
+        // 校验收款比例总和不能超过100%（排除当前节点自身）
+        String paymentRateStr = (String) params.get("paymentRate");
+        if (paymentRateStr != null && !paymentRateStr.isEmpty()) {
+            BigDecimal usedRate = sumPaymentRate(payment.getProjectId(), paymentId);
+            BigDecimal newRate = new BigDecimal(paymentRateStr);
+            if (usedRate.add(newRate).compareTo(new BigDecimal("100")) > 0) {
+                result.put("code", 400);
+                result.put("msg", "收款比例总和不能超过100%，剩余可填比例：" + new BigDecimal("100").subtract(usedRate).stripTrailingZeros().toPlainString() + "%");
+                return result;
+            }
+        }
+
         payment.setPaymentNode((String) params.get("paymentNode"));
         String receiveAmountStr = (String) params.get("receiveAmount");
         if (receiveAmountStr != null && !receiveAmountStr.isEmpty()) {
@@ -660,7 +682,6 @@ public class ProjectSignController {
         } else {
             payment.setReceiveAmount(null);
         }
-        String paymentRateStr = (String) params.get("paymentRate");
         if (paymentRateStr != null && !paymentRateStr.isEmpty()) {
             payment.setPaymentRate(new BigDecimal(paymentRateStr));
         } else {
@@ -696,6 +717,25 @@ public class ProjectSignController {
         result.put("code", 200);
         result.put("msg", "删除成功");
         return result;
+    }
+
+    /**
+     * 汇总项目已占用的收款比例（excludeId 用于编辑时排除当前节点自身）
+     */
+    private BigDecimal sumPaymentRate(Long projectId, Long excludeId) {
+        QueryWrapper<SignPayment> wrapper = new QueryWrapper<>();
+        wrapper.eq("project_id", projectId);
+        List<SignPayment> payments = signPaymentService.list(wrapper);
+        BigDecimal total = BigDecimal.ZERO;
+        for (SignPayment p : payments) {
+            if (excludeId != null && excludeId.equals(p.getId())) {
+                continue;
+            }
+            if (p.getPaymentRate() != null) {
+                total = total.add(p.getPaymentRate());
+            }
+        }
+        return total;
     }
     
     /**

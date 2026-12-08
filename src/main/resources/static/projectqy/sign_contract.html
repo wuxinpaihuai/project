@@ -569,6 +569,16 @@ layui.use(['layer', 'form', 'laydate', 'upload'], function(){
         var isEdit = pmData !== null;
         var title = isEdit ? '编辑收款节点' : '新增收款节点';
 
+        // 计算其他节点已占用的收款比例（编辑时排除当前节点自身），得出剩余可填比例
+        var usedRate = 0;
+        for (var i = 0; i < payments.length; i++) {
+            if (isEdit && pmData.id && payments[i].id == pmData.id) continue;
+            if (payments[i].paymentRate != null && payments[i].paymentRate !== '') {
+                usedRate += parseFloat(payments[i].paymentRate);
+            }
+        }
+        var remainRate = Math.round((100 - usedRate) * 100) / 100;
+
         var formHtml = '<div class="form-popup" style="padding:15px;">';
         formHtml += '<form class="layui-form" lay-filter="paymentForm">';
         formHtml += '<div class="layui-form-item">';
@@ -577,14 +587,16 @@ layui.use(['layer', 'form', 'laydate', 'upload'], function(){
         formHtml += '<input type="text" name="paymentNode" id="pPaymentNode" placeholder="请输入收款节点名称" class="layui-input" style="width:350px;">';
         formHtml += '</div></div>';
         formHtml += '<div class="layui-form-item">';
-        formHtml += '<label class="layui-form-label">收款金额(元)</label>';
-        formHtml += '<div class="layui-input-inline">';
-        formHtml += '<input type="number" name="receiveAmount" id="pReceiveAmount" placeholder="请输入收款金额" class="layui-input">';
-        formHtml += '</div></div>';
-        formHtml += '<div class="layui-form-item">';
         formHtml += '<label class="layui-form-label">收款比例(%)</label>';
         formHtml += '<div class="layui-input-inline">';
         formHtml += '<input type="number" name="paymentRate" id="pPaymentRate" placeholder="如30代表30%" class="layui-input">';
+        formHtml += '</div>';
+        formHtml += '<div class="layui-form-mid" style="color:#999;">剩余可填比例：' + remainRate + '%</div>';
+        formHtml += '</div>';
+        formHtml += '<div class="layui-form-item">';
+        formHtml += '<label class="layui-form-label">收款金额(元)</label>';
+        formHtml += '<div class="layui-input-inline">';
+        formHtml += '<input type="number" name="receiveAmount" id="pReceiveAmount" placeholder="根据收款比例自动计算" class="layui-input" readonly style="background-color:#f2f2f2;cursor:not-allowed;">';
         formHtml += '</div></div>';
         formHtml += '<div class="layui-form-item">';
         formHtml += '<label class="layui-form-label">预计收款日期</label>';
@@ -609,6 +621,35 @@ layui.use(['layer', 'form', 'laydate', 'upload'], function(){
                     $('#pExpectPayDate').val(pmData.expectPayDate || '');
                 }
 
+                // 输入收款比例后：限制不能超过剩余比例，并自动计算收款金额 = 合同金额 * 比例
+                $('#pPaymentRate').on('input', function(){
+                    var rateVal = $(this).val();
+                    if (rateVal === '') {
+                        $('#pReceiveAmount').val('');
+                        return;
+                    }
+                    var rate = parseFloat(rateVal);
+                    if (isNaN(rate)) {
+                        $('#pReceiveAmount').val('');
+                        return;
+                    }
+                    if (rate < 0) {
+                        rate = 0;
+                        $(this).val(0);
+                    }
+                    if (rate > remainRate) {
+                        rate = remainRate;
+                        $(this).val(remainRate);
+                        layer.msg('收款比例不能超过剩余可填比例 ' + remainRate + '%', {icon: 5});
+                    }
+                    var contractAmount = parseFloat($('#contractAmount').val());
+                    if (!isNaN(contractAmount) && contractAmount > 0) {
+                        $('#pReceiveAmount').val((contractAmount * rate / 100).toFixed(2));
+                    } else {
+                        $('#pReceiveAmount').val('');
+                    }
+                });
+
                 $('#pSaveBtn').on('click', function(){
                     var paymentNode = $('#pPaymentNode').val();
                     if (!paymentNode) {
@@ -616,10 +657,27 @@ layui.use(['layer', 'form', 'laydate', 'upload'], function(){
                         return;
                     }
 
+                    var paymentRate = $('#pPaymentRate').val();
+                    var rate = parseFloat(paymentRate);
+                    if (paymentRate === '' || isNaN(rate) || rate <= 0) {
+                        layer.msg('请输入收款比例', {icon: 5});
+                        return;
+                    }
+                    if (rate > remainRate) {
+                        layer.msg('收款比例不能超过剩余可填比例 ' + remainRate + '%', {icon: 5});
+                        return;
+                    }
+
+                    var contractAmount = parseFloat($('#contractAmount').val());
+                    if (isNaN(contractAmount) || contractAmount <= 0) {
+                        layer.msg('请先填写合同总金额', {icon: 5});
+                        return;
+                    }
+
                     var pmDataNew = {
                         paymentNode: paymentNode,
                         receiveAmount: $('#pReceiveAmount').val(),
-                        paymentRate: $('#pPaymentRate').val(),
+                        paymentRate: paymentRate,
                         expectPayDate: $('#pExpectPayDate').val()
                     };
 

@@ -425,3 +425,117 @@ CREATE TABLE `water_station_data` (
   INDEX idx_data_day (data_day),
   UNIQUE KEY uk_day_station (data_day, station_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='水利站点水情信息表';
+
+CREATE TABLE `dim_biz_type` (
+  `biz_id`       INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '业务类型ID',
+  `biz_code`     VARCHAR(30)  NOT NULL COMMENT '业务编码',
+  `biz_name`     VARCHAR(50)  NOT NULL COMMENT '业务名称',
+  `parent_id`    INT UNSIGNED DEFAULT 0 COMMENT '上级业务ID,一级为0',
+  `biz_level`    TINYINT      NOT NULL DEFAULT 1 COMMENT '层级:1一级 2二级',
+  `biz_tag`      VARCHAR(100) DEFAULT NULL COMMENT '标签(用于关键词匹配)',
+  PRIMARY KEY (`biz_id`),
+  UNIQUE KEY `uk_biz_code` (`biz_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='业务类型维度表';
+
+CREATE TABLE `dim_region` (
+  `region_id`     INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '地区ID',
+  `region_code`   VARCHAR(12)  NOT NULL COMMENT '行政区划代码(如330106)',
+  `region_name`   VARCHAR(50)  NOT NULL COMMENT '地区名称(如西湖区)',
+  `parent_id`     INT UNSIGNED DEFAULT 0 COMMENT '上级地区ID,省级为0',
+  `region_level`  TINYINT      NOT NULL COMMENT '层级:1省 2市 3区县',
+  `full_path`     VARCHAR(120) DEFAULT NULL COMMENT '全路径(浙江省/杭州市/西湖区)',
+  PRIMARY KEY (`region_id`),
+  UNIQUE KEY `uk_region_code` (`region_code`),
+  KEY `idx_parent` (`parent_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='地区维度表';
+
+CREATE TABLE `tender_project` (
+  `project_id`      BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '项目ID',
+  `project_name`    VARCHAR(300) NOT NULL COMMENT '项目名称',
+  `project_code`    VARCHAR(80)  DEFAULT NULL COMMENT '项目编号/招标编号',
+  `region_id`       INT UNSIGNED NOT NULL COMMENT '地区ID',
+  `biz_id`          INT UNSIGNED NOT NULL COMMENT '业务类型ID',
+  `biz_sub`         VARCHAR(50)  DEFAULT NULL COMMENT '二级业务类型',
+  `tender_type`     TINYINT      NOT NULL DEFAULT 0 COMMENT '采购方式:1公开招标 2竞争性磋商 3竞争性谈判 4询价 5单一来源 6邀请招标',
+
+  `purchaser_name`  VARCHAR(200) DEFAULT NULL COMMENT '招标人/采购单位名称',
+  `purchaser_id`    INT UNSIGNED DEFAULT NULL COMMENT '关联业主库ID',
+  `agency_name`     VARCHAR(200) DEFAULT NULL COMMENT '招标代理机构',
+
+  `budget_amount`   DECIMAL(18,2) DEFAULT NULL COMMENT '预算金额/最高限价(元)',
+  `is_amount_pub`   TINYINT      NOT NULL DEFAULT 0 COMMENT '是否公开金额:1是 0否',
+
+  `publish_time`    DATETIME     DEFAULT NULL COMMENT '公告发布时间',
+  `bid_deadline`    DATETIME     DEFAULT NULL COMMENT '投标截止时间',
+  `open_time`       DATETIME     DEFAULT NULL COMMENT '开标时间',
+  `project_status`  TINYINT      NOT NULL DEFAULT 1 COMMENT '状态:1招标中 2已开标 3已中标 4流标 5已终止',
+
+  `source_site`     VARCHAR(50)  DEFAULT NULL COMMENT '来源平台:省公共资源/政采云等',
+  `source_url`      VARCHAR(500) DEFAULT NULL COMMENT '原文链接',
+  `raw_file_path`   VARCHAR(300) DEFAULT NULL COMMENT '招标文件存储路径',
+
+  `create_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+  PRIMARY KEY (`project_id`),
+  UNIQUE KEY `uk_project_code` (`project_code`),
+  KEY `idx_region`  (`region_id`),
+  KEY `idx_biz`     (`biz_id`),
+  KEY `idx_publish` (`publish_time`),
+  KEY `idx_status_deadline` (`project_status`, `bid_deadline`),
+  KEY `idx_purchaser` (`purchaser_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='招标项目主表';
+
+CREATE TABLE `tender_result` (
+  `result_id`       BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '中标结果ID',
+  `project_id`      BIGINT UNSIGNED NOT NULL COMMENT '关联项目ID',
+  `package_name`    VARCHAR(200) DEFAULT NULL COMMENT '标包名称(无标包则空)',
+  `package_no`      VARCHAR(30)  DEFAULT NULL COMMENT '标包序号',
+
+  `winner_name`     VARCHAR(200) NOT NULL COMMENT '中标单位名称',
+  `winner_id`       INT UNSIGNED DEFAULT NULL COMMENT '关联企业库ID',
+  `winner_score`    DECIMAL(6,2) DEFAULT NULL COMMENT '中标评审得分',
+  `winner_rank`     TINYINT      DEFAULT 1 COMMENT '排名',
+
+  `win_amount`      DECIMAL(18,2) DEFAULT NULL COMMENT '中标金额(元)',
+  `budget_amount`   DECIMAL(18,2) DEFAULT NULL COMMENT '对应标包预算(冗余,便于算下浮率)',
+  `discount_rate`   DECIMAL(8,4) DEFAULT NULL COMMENT '下浮率(1-中标价/预算)',
+
+  `is_consortium`   TINYINT      NOT NULL DEFAULT 0 COMMENT '是否联合体:1是 0否',
+  `consortium_info` VARCHAR(500) DEFAULT NULL COMMENT '联合体成员(牵头方+成员)',
+  `project_manager` VARCHAR(50)  DEFAULT NULL COMMENT '项目负责人',
+
+  `pub_time`        DATETIME     DEFAULT NULL COMMENT '中标公示时间',
+  `source_url`      VARCHAR(500) DEFAULT NULL COMMENT '中标公告链接',
+
+  `create_time`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`result_id`),
+  KEY `idx_project` (`project_id`),
+  KEY `idx_winner`  (`winner_name`),
+  KEY `idx_pubtime` (`pub_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='中标结果表';
+
+CREATE TABLE `dim_company` (
+  `company_id`    INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '企业ID',
+  `company_name`  VARCHAR(200) NOT NULL COMMENT '企业名称',
+  `company_role`  TINYINT      NOT NULL DEFAULT 0 COMMENT '角色:1业主 2中标企业 3代理机构(可多选,用位运算或另建关联表)',
+  `region_id`     INT UNSIGNED DEFAULT NULL COMMENT '注册地区',
+  `credit_code`   VARCHAR(30)  DEFAULT NULL COMMENT '统一社会信用代码',
+  `is_competitor` TINYINT      NOT NULL DEFAULT 0 COMMENT '是否竞对:1是 0否',
+  `remark`        VARCHAR(500) DEFAULT NULL COMMENT '备注',
+  PRIMARY KEY (`company_id`),
+  KEY `idx_name` (`company_name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='企业库(业主/竞对/代理)';
+
+CREATE TABLE `my_bid_record` (
+  `id`             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `project_id`     BIGINT UNSIGNED NOT NULL COMMENT '关联项目',
+  `bid_status`     TINYINT      NOT NULL DEFAULT 1 COMMENT '1已投标 2中标 3未中标 4放弃',
+  `my_quote`       DECIMAL(18,2) DEFAULT NULL COMMENT '我方报价',
+  `my_score`       DECIMAL(6,2) DEFAULT NULL COMMENT '我方得分',
+  `win_amount`     DECIMAL(18,2) DEFAULT NULL COMMENT '中标价',
+  `lose_reason`    VARCHAR(500) DEFAULT NULL COMMENT '落标原因/复盘',
+  `create_time`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_project` (`project_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='我方投标记录表';
