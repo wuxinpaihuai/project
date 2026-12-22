@@ -94,9 +94,11 @@
         </div>
         <div class="col-item">
             <div class="layui-form-item">
-                <label class="layui-form-label">项目编号</label>
+                <label class="layui-form-label"><span class="required-star">*</span>项目年份</label>
                 <div class="layui-input-block">
-                    <input type="text" name="projectNo" id="projectNo" lay-verify="required" placeholder="请输入项目编号" class="layui-input" maxlength="255">
+                    <select name="projectYear" id="projectYear" lay-verify="required">
+                        <option value="">请选择项目年份</option>
+                    </select>
                 </div>
             </div>
         </div>
@@ -175,9 +177,9 @@
     <div class="row-group">
         <div class="col-item">
             <div class="layui-form-item">
-                <label class="layui-form-label">项目来源</label>
+                <label class="layui-form-label"><span class="required-star">*</span>项目来源</label>
                 <div class="layui-input-block">
-                     <select name="projectSource" id="projectSource">
+                     <select name="projectSource" id="projectSource" lay-verify="required">
                         <option value="">请选择项目来源</option>
                         <option value="1">自拓非招投标</option>
                         <option value="2">自拓+招投标</option>
@@ -512,6 +514,18 @@ layui.use(['form', 'layer', 'laydate', 'upload'], function(){
         document.title = '编辑项目';
     }
 
+    // 项目年份下拉：过去5年 ~ 未来5年，默认当前年
+    (function(){
+        var yearSel = document.getElementById('projectYear');
+        var nowYear = new Date().getFullYear();
+        var html = '<option value="">请选择项目年份</option>';
+        for (var y = nowYear - 5; y <= nowYear + 5; y++) {
+            html += '<option value="' + y + '"' + (y === nowYear ? ' selected' : '') + '>' + y + '年</option>';
+        }
+        yearSel.innerHTML = html;
+    })();
+    form.render('select');
+
     // 日期选择器
     laydate.render({ elem: '#questionEndTime', type: 'datetime', format: 'yyyy-MM-dd HH:mm:ss' });
     laydate.render({ elem: '#bidTime', type: 'datetime', format: 'yyyy-MM-dd HH:mm:ss' });
@@ -762,7 +776,6 @@ layui.use(['form', 'layer', 'laydate', 'upload'], function(){
                 if (res.code === 200 && res.data) {
                     var data = res.data;
                     document.getElementById('projectName').value = data.projectName || '';
-                    document.getElementById('projectNo').value = data.projectNo || '';
                     document.getElementById('area').value = data.area || '';
                     //document.getElementById('projectSource').value = data.projectSource || '';
                     document.getElementById('ownerCompany').value = data.ownerCompany || '';
@@ -788,6 +801,7 @@ layui.use(['form', 'layer', 'laydate', 'upload'], function(){
                     if (data.contractDeposit != null) document.getElementById('contractDeposit').value = data.contractDeposit;
 
                     // 下拉框回显
+                    if (data.projectYear != null) $('select[name="projectYear"]').val(data.projectYear.toString());
                     if (data.projectType != null) $('select[name="projectType"]').val(data.projectType.toString());
                     if (data.bidType != null) $('select[name="bidType"]').val(data.bidType.toString());
                     if (data.bidWay != null) $('select[name="bidWay"]').val(data.bidWay.toString());
@@ -837,11 +851,13 @@ layui.use(['form', 'layer', 'laydate', 'upload'], function(){
         isSubmitting = true;
 
         var projectName = document.getElementById('projectName').value.trim();
-        var projectNo = document.getElementById('projectNo').value.trim();
+        var projectYear = $('select[name="projectYear"]').val();
+        var projectSource = $('select[name="projectSource"]').val();
         var bidTime = document.getElementById('bidTime').value.trim();
 
         if (!projectName) { layer.msg('请输入项目名称', {icon: 5}); isSubmitting = false; return false; }
-        //if (!projectNo) { layer.msg('请输入项目编号', {icon: 5}); isSubmitting = false; return false; }
+        if (!projectYear) { layer.msg('请选择项目年份', {icon: 5}); isSubmitting = false; return false; }
+        if (!projectSource) { layer.msg('请选择项目来源', {icon: 5}); isSubmitting = false; return false; }
         //if (!bidTime) { layer.msg('请选择投标时间', {icon: 5}); isSubmitting = false; return false; }
 
         var $submitBtn = $('#submitBtn');
@@ -849,7 +865,7 @@ layui.use(['form', 'layer', 'laydate', 'upload'], function(){
 
         var data = {
             projectName: projectName,
-            projectNo: projectNo,
+            projectYear: projectYear,
             projectType: $('select[name="projectType"]').val() || null,
             bidType: $('select[name="bidType"]').val() || null,
             bidWay: $('select[name="bidWay"]').val() || null,

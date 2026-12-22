@@ -91,9 +91,11 @@
         </div>
         <div class="col-item">
             <div class="layui-form-item">
-                <label class="layui-form-label"><span class="required-star">*</span>项目编号</label>
+                <label class="layui-form-label"><span class="required-star">*</span>项目年份</label>
                 <div class="layui-input-block">
-                    <input type="text" name="projectNo" id="projectNo" placeholder="请输入项目编号" class="layui-input" maxlength="255">
+                    <select name="projectYear" id="projectYear" lay-verify="required">
+                        <option value="">请选择项目年份</option>
+                    </select>
                 </div>
             </div>
         </div>
@@ -135,9 +137,9 @@
     <div class="row-group">
         <div class="col-item">
             <div class="layui-form-item">
-                <label class="layui-form-label">项目来源</label>
+                <label class="layui-form-label"><span class="required-star">*</span>项目来源</label>
                 <div class="layui-input-block">
-                    <select name="projectSource" id="projectSource">
+                    <select name="projectSource" id="projectSource" lay-verify="required">
                         <option value="">请选择项目来源</option>
                         <option value="1">自拓非招投标</option>
                         <option value="2">自拓+招投标</option>
@@ -350,6 +352,18 @@ layui.use(['form', 'layer', 'upload'], function () {
     var $ = layui.jquery;
     var upload = layui.upload;
 
+    // 项目年份下拉：过去5年 ~ 未来5年，默认当前年
+    (function(){
+        var yearSel = document.getElementById('projectYear');
+        var nowYear = new Date().getFullYear();
+        var html = '<option value="">请选择项目年份</option>';
+        for (var y = nowYear - 5; y <= nowYear + 5; y++) {
+            html += '<option value="' + y + '"' + (y === nowYear ? ' selected' : '') + '>' + y + '年</option>';
+        }
+        yearSel.innerHTML = html;
+    })();
+    form.render('select');
+
     /* ==================== 可搜索用户下拉组件（工厂函数） ==================== */
     function createUserSelect(cfg) {
         var inputEl = document.getElementById(cfg.inputId);
@@ -555,10 +569,12 @@ layui.use(['form', 'layer', 'upload'], function () {
         if (isSubmitting) return false;
 
         var projectName = document.getElementById('projectName').value.trim();
-        var projectNo = document.getElementById('projectNo').value.trim();
+        var projectYear = $('#projectYear').val();
+        var projectSource = $('#projectSource').val();
 
         if (!projectName) { layer.msg('请输入项目名称', {icon: 5}); return false; }
-        if (!projectNo) { layer.msg('请输入项目编号', {icon: 5}); return false; }
+        if (!projectYear) { layer.msg('请选择项目年份', {icon: 5}); return false; }
+        if (!projectSource) { layer.msg('请选择项目来源', {icon: 5}); return false; }
 
         var $submitBtn = $('#submitBtn');
         isSubmitting = true;
@@ -566,7 +582,7 @@ layui.use(['form', 'layer', 'upload'], function () {
 
         var data = {
             projectName: projectName,
-            projectNo: projectNo,
+            projectYear: projectYear,
             projectType: $('#projectType').val() || null,
             area: document.getElementById('area').value.trim() || null,
             projectSource: $('#projectSource').val() || null,

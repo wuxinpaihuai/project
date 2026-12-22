@@ -16,6 +16,7 @@ public class ProjectInfo {
     private Long id;
     private String projectName;
     private String projectNo;
+    private String projectYear;
     private Integer projectType;
     private Integer bidType;
     private Integer bidWay;
@@ -150,6 +151,12 @@ public class ProjectInfo {
 	}
 	public void setBisnessUserName(String bisnessUserName) {
 		this.bisnessUserName = bisnessUserName;
+	}
+	public String getProjectYear() {
+		return projectYear;
+	}
+	public void setProjectYear(String projectYear) {
+		this.projectYear = projectYear;
 	}
 	public String getBisnessUserPhone() {
 		return bisnessUserPhone;

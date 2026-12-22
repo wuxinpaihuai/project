@@ -14,6 +14,7 @@ import com.zjhl.project.service.ProjectInfoService;
 import com.zjhl.project.service.ProjectStageService;
 import com.zjhl.project.service.SysUserService;
 import com.zjhl.project.entity.SysUser;
+import com.zjhl.project.util.ProjectNoGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -46,6 +47,9 @@ public class ProjectInfoController {
 
     @Autowired
     private SysUserService sysUserService;
+
+    @Autowired
+    private ProjectNoGenerator projectNoGenerator;
 
     /**
      * 项目列表（分页+条件查询）
@@ -120,6 +124,7 @@ public class ProjectInfoController {
      * 新增项目（同时创建投标阶段记录、保存附件）
      */
     @PostMapping("/add")
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> add(@RequestBody Map<String, Object> params) {
         Map<String, Object> result = new HashMap<>();
         if (!StpUtil.isLogin()) {
@@ -130,7 +135,27 @@ public class ProjectInfoController {
 
         ProjectInfo project = new ProjectInfo();
         project.setProjectName((String) params.get("projectName"));
-        project.setProjectNo((String) params.get("projectNo"));
+        // 项目编号不由用户填写：按 年份-来源代码-流水号 规则后台自动生成
+        String projectYear = params.get("projectYear") != null ? params.get("projectYear").toString().trim() : "";
+        String projectSource = params.get("projectSource") != null ? params.get("projectSource").toString().trim() : "";
+        if (projectYear.isEmpty()) {
+            result.put("code", 400);
+            result.put("msg", "请选择项目年份");
+            return result;
+        }
+        if (projectSource.isEmpty()) {
+            result.put("code", 400);
+            result.put("msg", "请选择项目来源");
+            return result;
+        }
+        String sourceCode = ProjectNoGenerator.toSourceCode(projectSource);
+        if (sourceCode == null) {
+            result.put("code", 400);
+            result.put("msg", "项目来源无效");
+            return result;
+        }
+        project.setProjectYear(projectYear);
+        project.setProjectNo(projectNoGenerator.next(projectYear, sourceCode));
         project.setProjectType(params.get("projectType") != null ? Integer.parseInt(params.get("projectType").toString()) : null);
         project.setBidType(params.get("bidType") != null ? Integer.parseInt(params.get("bidType").toString()) : null);
         project.setBidWay(params.get("bidWay") != null ? Integer.parseInt(params.get("bidWay").toString()) : null);
@@ -225,7 +250,27 @@ public class ProjectInfoController {
         // ========== 1. 保存项目基本信息 ==========
         ProjectInfo project = new ProjectInfo();
         project.setProjectName((String) params.get("projectName"));
-        project.setProjectNo((String) params.get("projectNo"));
+        // 项目编号不由用户填写：按 年份-来源代码-流水号 规则后台自动生成
+        String projectYear = params.get("projectYear") != null ? params.get("projectYear").toString().trim() : "";
+        String projectSource = params.get("projectSource") != null ? params.get("projectSource").toString().trim() : "";
+        if (projectYear.isEmpty()) {
+            result.put("code", 400);
+            result.put("msg", "请选择项目年份");
+            return result;
+        }
+        if (projectSource.isEmpty()) {
+            result.put("code", 400);
+            result.put("msg", "请选择项目来源");
+            return result;
+        }
+        String sourceCode = ProjectNoGenerator.toSourceCode(projectSource);
+        if (sourceCode == null) {
+            result.put("code", 400);
+            result.put("msg", "项目来源无效");
+            return result;
+        }
+        project.setProjectYear(projectYear);
+        project.setProjectNo(projectNoGenerator.next(projectYear, sourceCode));
         project.setProjectType(params.get("projectType") != null ? Integer.parseInt(params.get("projectType").toString()) : null);
         project.setArea((String) params.get("area"));
         project.setProjectSource((String) params.get("projectSource"));
@@ -359,6 +404,7 @@ public class ProjectInfoController {
      * 更新项目
      */
     @PutMapping("/update")
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> update(@RequestBody Map<String, Object> params) {
         Map<String, Object> result = new HashMap<>();
         if (!StpUtil.isLogin()) {
@@ -369,10 +415,43 @@ public class ProjectInfoController {
 
         Long id = Long.parseLong(params.get("id").toString());
 
+        // 项目编号不由用户填写：年份/来源发生变化时按规则重新生成，否则沿用原编号
+        ProjectInfo oldProject = projectInfoService.getById(id);
+        if (oldProject == null) {
+            result.put("code", 404);
+            result.put("msg", "项目不存在");
+            return result;
+        }
+        String projectYear = params.get("projectYear") != null ? params.get("projectYear").toString().trim() : "";
+        String projectSource = params.get("projectSource") != null ? params.get("projectSource").toString().trim() : "";
+        boolean keyChanged = !projectYear.equals(oldProject.getProjectYear() == null ? "" : oldProject.getProjectYear())
+                || !projectSource.equals(oldProject.getProjectSource() == null ? "" : oldProject.getProjectSource());
+
         ProjectInfo project = new ProjectInfo();
         project.setId(id);
         project.setProjectName((String) params.get("projectName"));
-        project.setProjectNo((String) params.get("projectNo"));
+        if (oldProject.getProjectNo() == null || keyChanged) {
+            if (projectYear.isEmpty()) {
+                result.put("code", 400);
+                result.put("msg", "请选择项目年份");
+                return result;
+            }
+            if (projectSource.isEmpty()) {
+                result.put("code", 400);
+                result.put("msg", "请选择项目来源");
+                return result;
+            }
+            String sourceCode = ProjectNoGenerator.toSourceCode(projectSource);
+            if (sourceCode == null) {
+                result.put("code", 400);
+                result.put("msg", "项目来源无效");
+                return result;
+            }
+            project.setProjectYear(projectYear);
+            project.setProjectNo(projectNoGenerator.next(projectYear, sourceCode));
+        } else {
+            project.setProjectYear(projectYear);
+        }
         project.setProjectType(params.get("projectType") != null ? Integer.parseInt(params.get("projectType").toString()) : null);
         project.setBidType(params.get("bidType") != null ? Integer.parseInt(params.get("bidType").toString()) : null);
         project.setBidWay(params.get("bidWay") != null ? Integer.parseInt(params.get("bidWay").toString()) : null);
@@ -462,6 +541,11 @@ public class ProjectInfoController {
         QueryWrapper<ProjectStage> stageWrapper = new QueryWrapper<>();
         stageWrapper.eq("project_id", id);
         projectStageService.remove(stageWrapper);
+        
+        //删除项目拓展信息
+        QueryWrapper<ProjectExtend> extendWrapper = new QueryWrapper<>();
+        stageWrapper.eq("project_id", id);
+        projectExtendService.remove(extendWrapper);
 
         boolean success = projectInfoService.removeById(id);
         if (success) {

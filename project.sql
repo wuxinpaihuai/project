@@ -74,6 +74,7 @@ CREATE TABLE `project_info` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '项目ID（主键）',
   `project_name` varchar(255) NOT NULL COMMENT '项目名称',
   `project_no` varchar(255) NOT NULL COMMENT '项目编号',
+  `project_year` varchar(4) NOT NULL COMMENT '项目年份',
   `project_type` tinyint DEFAULT NULL COMMENT '项目类型 1=环评,2=场调,3=应急预案,4=验收,5=环评入围,6=场调入围,7=环保咨询,8=环评+验收,10=水污染治理，20=大气污染治理，30=污染土壤修复，99=其他',
   `bid_type` tinyint DEFAULT NULL COMMENT '招标类型 1=公开招标,2=邀请招标,3=竞争性谈判，4=单一来源,5=询价,6=竞争性磋商',
   `bid_way` tinyint DEFAULT NULL COMMENT '评标方式 1=综合评分法,2=竞争性谈判,3=竞争性磋商,4=询价采购,5=单一来源采购,6=框架协议采购,7=电子竞价,8=均价比选,9=最低价中标',
@@ -114,6 +115,22 @@ CREATE TABLE `project_info` (
   
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目基本信息表';
+
+-- ============================================================
+-- 项目编号流水号（按年连续）
+-- 编号规则：年份-来源代码-五位流水号，例如 2026-01-00001
+--   来源代码：01=招投标，02=自拓，03=公司渠道（只标识，不参与计数）
+--   流水号按年连续递增：2026-01-00001、2026-02-00002、2026-03-00003 ...
+--   跨年重新从 00001 开始
+--   project_info.project_year 是 varchar(4)，这里 seq_year 也用 varchar(4)
+-- ============================================================
+CREATE TABLE `project_no_seq` (
+  `seq_year` varchar(4) NOT NULL COMMENT '年份，如 2026',
+  `current_seq` int NOT NULL DEFAULT 0 COMMENT '该年已分配的最大流水号',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`seq_year`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='项目编号流水号（按年）';
+
 
 CREATE TABLE `project_file` (
   `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',

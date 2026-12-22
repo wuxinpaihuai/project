@@ -327,6 +327,21 @@ public class ProjectTbController {
             }
         }
 
+        //不管中没中标，需要更新该项目投标阶段工作已结束
+        QueryWrapper<ProjectStage> stageWrapper = new QueryWrapper<>();
+        stageWrapper.eq("project_id", projectId);
+        ProjectStage stage = projectStageService.getOne(stageWrapper);
+        if (stage != null) {
+        	stage.setStageStatus(2);
+        	if (isWinBid == 1) {
+        		stage.setStageRemark("项目已中标，投标阶段已结束");
+			}
+        	else {
+        		stage.setStageRemark("项目未中标，投标结束");
+			}
+        	projectStageService.updateById(stage);
+		}
+        
         result.put("code", 200);
         result.put("msg", "保存成功");
         return result;

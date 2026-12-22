@@ -14,6 +14,7 @@ import com.zjhl.project.service.ProjectImportService;
 import com.zjhl.project.service.ProjectInfoService;
 import com.zjhl.project.service.ProjectStageService;
 import com.zjhl.project.service.SysUserService;
+import com.zjhl.project.util.ProjectNoGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,6 +53,9 @@ public class ProjectImportServiceImpl implements ProjectImportService {
 
     @Autowired
     private SysUserService sysUserService;
+
+    @Autowired
+    private ProjectNoGenerator projectNoGenerator;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -171,8 +175,12 @@ public class ProjectImportServiceImpl implements ProjectImportService {
         } else if (existingNames.contains(projectName)) {
             errors.add("项目名称【" + projectName + "】在系统中已存在，不允许重复导入");
         }
-        if (isBlank(row.getProjectNo())) {
-            errors.add("项目编号不能为空");
+        // 项目年份：必填，格式为4位数字（如2026），项目编号按 年份-来源代码-流水号 规则后台生成
+        String yearRaw = trim(row.getProjectYear());
+        if (yearRaw == null) {
+            errors.add("项目年份不能为空");
+        } else if (!yearRaw.matches("\\d{4}")) {
+            errors.add("项目年份【" + yearRaw + "】格式无效，请填写4位数字年份，如：2026");
         }
         // 项目类型：留空不填，填了必须是有效值（数字编码或名称）
         String typeRaw = trim(row.getProjectType());
@@ -184,9 +192,11 @@ public class ProjectImportServiceImpl implements ProjectImportService {
         if (cycleRaw != null && !cycleRaw.matches("\\d+")) {
             errors.add("工期（天）【" + cycleRaw + "】必须是整数");
         }
-        // 项目来源：留空不填，填了必须是有效值（数字编码或名称）
+        // 项目来源：必填（项目编号生成需要），填了必须是有效值（数字编码或名称）
         String sourceRaw = trim(row.getProjectSource());
-        if (sourceRaw != null && resolveProjectSource(sourceRaw) == null) {
+        if (sourceRaw == null) {
+            errors.add("项目来源不能为空");
+        } else if (resolveProjectSource(sourceRaw) == null) {
             errors.add("项目来源【" + sourceRaw + "】无效，请填写数字编码或名称：" + String.join("/", PROJECT_SOURCE_MAP.keySet()));
         }
         // 技术负责人：必填，且必须能在sys_user中通过real_name匹配到用户
@@ -214,14 +224,18 @@ public class ProjectImportServiceImpl implements ProjectImportService {
         // ========== 1. 项目基本信息 ==========
         ProjectInfo project = new ProjectInfo();
         project.setProjectName(trim(row.getProjectName()));
-        project.setProjectNo(trim(row.getProjectNo()));
+        // 项目年份保存入库；项目编号按 年份-来源代码-流水号 规则后台自动生成
+        String projectYear = trim(row.getProjectYear());
+        project.setProjectYear(projectYear);
+        project.setProjectSource(resolveProjectSource(trim(row.getProjectSource())));
+        project.setProjectNo(projectNoGenerator.next(projectYear,
+                ProjectNoGenerator.toSourceCode(project.getProjectSource())));
         project.setOwnerCompany(trim(row.getOwnerCompany()));
         project.setOwnerContact(trim(row.getOwnerContact()));
         project.setOwnerPhone(trim(row.getOwnerPhone()));
         project.setProjectType(resolveProjectType(trim(row.getProjectType())));
         String cycleRaw = trim(row.getProjectCycle());
         project.setProjectCycle(cycleRaw != null ? Integer.valueOf(cycleRaw) : null);
-        project.setProjectSource(resolveProjectSource(trim(row.getProjectSource())));
         project.setBisnessUserId(bisnessUserId);
         project.setBisnessUserName(bisnessUserName);
         project.setTechUserId(userMap.get(techName));
@@ -323,7 +337,7 @@ public class ProjectImportServiceImpl implements ProjectImportService {
 
     private boolean isBlankRow(ProjectImportRow row) {
         return isBlank(row.getProjectName())
-                && isBlank(row.getProjectNo())
+                && isBlank(row.getProjectYear())
                 && isBlank(row.getOwnerCompany())
                 && isBlank(row.getOwnerContact())
                 && isBlank(row.getOwnerPhone())

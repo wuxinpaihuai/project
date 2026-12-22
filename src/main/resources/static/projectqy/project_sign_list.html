@@ -130,17 +130,14 @@ layui.use(['table', 'layer', 'form'], function(){
             //{field: 'projectAmount', title: '项目金额(元)', width: 130, align: 'right', templet: function(d){
            //     return d.projectAmount != null ? parseFloat(d.projectAmount).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2}) : '-';
           //  }},
-            {field: 'winBidAmount', title: '中标金额', width: 130, align: 'center', templet: function(d){
-                return d.winBidAmount || '-';
-            }},
             {field: 'contractAmount', title: '合同金额(元)', width: 130, align: 'center', templet: function(d){
                 return d.contractAmount || '-';
             }},
-            {field: 'fileName', title: '中标通知书', width: 130, align: 'center', templet: function(d){
-                if (d.fileName && d.filePath) {
-                    return '<a href="/file/download?filePath=' + encodeURIComponent(d.filePath) + '&fileName=' + encodeURIComponent(d.fileName) + '" target="_blank" style="color:#1e9fff;">' + d.fileName + '</a>';
-                }
-                return '-';
+            {field: 'receivedAmount', title: '已收款(元)', width: 130, align: 'right', templet: function(d){
+                return d.receivedAmount != null ? parseFloat(d.receivedAmount).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2}) : '-';
+            }},
+            {field: 'unReceivedAmount', title: '未收款(元)', width: 130, align: 'right', templet: function(d){
+                return d.unReceivedAmount != null ? parseFloat(d.unReceivedAmount).toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2}) : '-';
             }},
             {field: 'isSign', title: '是否签约', width: 90, align: 'center', templet: function(d){
                 return d.isSign === 1 ? '<span class="sign-tag sign-yes">已签约</span>' : '<span class="sign-tag sign-no">未签约</span>';

@@ -52,6 +52,9 @@ public class ProjectSignController {
     
     @Autowired
     private SysUserRoleService sysUserRoleService;
+
+    @Autowired
+    private ProjectIncomeService projectIncomeService;
     /**
      * 合同签订列表 - 查询已中标的项目（分页）
      */
@@ -139,6 +142,27 @@ public class ProjectSignController {
                 row.put("filePath", null);
                 row.put("isSign", 0);
                 row.put("extendId", null);
+            }
+
+            // 已签约项目统计已收款/未收款（与 project_income_list 统计逻辑一致）；未签约返回null，前端显示"-"
+            if (ext != null && ext.getIsSign() != null && ext.getIsSign() == 1
+                    && ext.getContractAmount() != null) {
+                QueryWrapper<ProjectIncome> incomeWrapper = new QueryWrapper<>();
+                incomeWrapper.eq("project_id", info.getId());
+                List<ProjectIncome> incomes = projectIncomeService.list(incomeWrapper);
+                BigDecimal receivedAmount = incomes.stream()
+                        .map(ProjectIncome::getReceiveAmount)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal unReceivedAmount = ext.getContractAmount().subtract(receivedAmount);
+                if (unReceivedAmount.compareTo(BigDecimal.ZERO) < 0) {
+                    unReceivedAmount = BigDecimal.ZERO;
+                }
+                row.put("receivedAmount", receivedAmount);
+                row.put("unReceivedAmount", unReceivedAmount);
+            } else {
+                row.put("receivedAmount", null);
+                row.put("unReceivedAmount", null);
             }
             records.add(row);
         }

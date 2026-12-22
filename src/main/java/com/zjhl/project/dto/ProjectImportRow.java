@@ -14,9 +14,9 @@ public class ProjectImportRow {
     @ExcelProperty("项目名称")
     private String projectName;
 
-    /** 项目编号 → project_info.project_no */
-    @ExcelProperty("项目编号")
-    private String projectNo;
+    /** 项目年份 → project_info.project_year（项目编号由后台按 年份-来源代码-流水号 规则自动生成） */
+    @ExcelProperty("项目年份")
+    private String projectYear;
 
     /** 业主单位 → project_info.owner_company */
     @ExcelProperty("业主单位")
@@ -62,12 +62,12 @@ public class ProjectImportRow {
 		this.projectName = projectName;
 	}
 
-	public String getProjectNo() {
-		return projectNo;
+	public String getProjectYear() {
+		return projectYear;
 	}
 
-	public void setProjectNo(String projectNo) {
-		this.projectNo = projectNo;
+	public void setProjectYear(String projectYear) {
+		this.projectYear = projectYear;
 	}
 
 	public String getOwnerCompany() {

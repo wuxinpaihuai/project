@@ -83,6 +83,7 @@ public class PrjectExcuteController {
     
     @Autowired
     private ProjectAssessmentUserService projectAssessmentUserService;
+    
 
     /**
      * 项目实施列表 - 查询已中标的项目（分页）
@@ -131,7 +132,26 @@ public class PrjectExcuteController {
         roleWrapper.in("role_id", roleIds);
         long roles = sysUserRoleService.count(roleWrapper);
         if (roles == 0) {
-        	wrapper.eq("bisness_user_id",   userId);//当前登录用户
+        	
+        	 QueryWrapper<ProjectTask> taskWrapper = new QueryWrapper<>();
+             taskWrapper.eq("exec_user_id", userId).eq("stage_type", 3);
+             List<ProjectTask> tasks = projectTaskService.list(taskWrapper);
+        	
+        	
+        	if (tasks != null && tasks.size() > 0) {
+				List<Long> idLIst  = new ArrayList<Long>();
+				for (ProjectTask ratio : tasks) {
+					 
+					idLIst.add(ratio.getProjectId());
+					wrapper.and(w ->w.eq("bisness_user_id", userId).or().eq("tech_user_id", userId).or().in("id", idLIst));
+				}
+				
+			}
+        	else {
+				
+        		wrapper.and(w ->w.eq("bisness_user_id",   userId).or().eq("tech_user_id", userId));
+			}
+        	//wrapper.eq("bisness_user_id",   userId);//当前登录用户
 		}
         
         if (projectName != null && !projectName.isEmpty()) {

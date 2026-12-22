@@ -63,12 +63,12 @@
 
         /* Task form styles */
         .task-form-container { padding: 20px 20px 10px; }
-        .task-form-container .layui-form-label { width: 90px; }
+        .task-form-container .layui-form-label { width: 100px; padding: 9px 8px; white-space: nowrap; }
         .task-form-container .layui-input-block { margin-left: 120px; }
         .task-form-container .layui-input-inline { margin-left: 0; width: auto; }
         .task-form-container .layui-form-item-inline { display: flex; gap: 15px; }
         .task-form-container .layui-form-item-inline .layui-inline { flex: 1; min-width: 0; }
-        .task-form-container .layui-form-item-inline .layui-inline .layui-form-label { width: 90px; }
+        .task-form-container .layui-form-item-inline .layui-inline .layui-form-label { width: 100px; padding: 9px 8px; white-space: nowrap; }
         .task-form-container .layui-form-item-inline .layui-inline .layui-input-block { margin-left: 120px; }
 
         /* User select component styles */
@@ -116,6 +116,16 @@
         .car-tips-content { font-size: 13px; line-height: 1.8; min-width: 140px; }
         .car-tips-content div { margin-bottom: 2px; }
         .btn-blue:hover { background-color: #0d8dee !important; }
+        /* 主体工作快捷标签 */
+        .main-work-tags { margin-bottom: 6px; line-height: 26px; }
+        .main-work-tag {
+            display: inline-block; padding: 0 10px; margin: 0 6px 6px 0;
+            font-size: 12px; color: #1e9fff; background: #fff;
+            border: 1px solid #1e9fff; border-radius: 3px;
+            cursor: pointer; user-select: none;
+        }
+        .main-work-tag:hover { color: #fff; background: #1e9fff; }
+        .main-work-tag.active { color: #fff; background: #1e9fff; }
     </style>
 </head>
 <body>
@@ -490,11 +500,19 @@ layui.use(['layer', 'form', 'laydate', 'table'], function(){
         formHtml += '</div>';
         formHtml += '</div>';
 
-        // Row 2: 主体工作 (独占一行)
+        // Row 2: 主体工作 (独占一行, 上方带快捷标签，点击填充内容后可继续修改)
         formHtml += '<div class="layui-form-item">';
         formHtml += '<label class="layui-form-label"><span style="color:red;">*</span>主体工作</label>';
         formHtml += '<div class="layui-input-block">';
-        formHtml += '<textarea name="taskContent" id="taskContent" lay-verify="required" placeholder="请输入主体工作内容" class="layui-textarea" style="height:80px;">' + (isEdit ? (taskData.taskContent || '') : '') + '</textarea>';
+        var mainWorkTags = ['外联对接', '技术标编制', '技术标一审', '技术标二审', '商务资信编制', '商务资信一审', '商务资信二审', '标书符合性审查', '成本测算', '统筹指挥'];
+        var existContent = isEdit ? (taskData.taskContent || '') : '';
+        formHtml += '<div class="main-work-tags" id="mainWorkTags">';
+        for (var ti = 0; ti < mainWorkTags.length; ti++) {
+            var activeCls = (existContent === mainWorkTags[ti]) ? ' main-work-tag active' : ' main-work-tag';
+            formHtml += '<span class="' + activeCls + '" data-tag="' + mainWorkTags[ti] + '">' + mainWorkTags[ti] + '</span>';
+        }
+        formHtml += '</div>';
+        formHtml += '<textarea name="taskContent" id="taskContent" lay-verify="required" placeholder="点击上方标签快速填充，也可手动输入主体工作内容" class="layui-textarea" style="height:80px;">' + existContent + '</textarea>';
         formHtml += '</div>';
         formHtml += '</div>';
 
@@ -564,7 +582,7 @@ layui.use(['layer', 'form', 'laydate', 'table'], function(){
         var layerIndex = layer.open({
             type: 1,
             title: title,
-            area: ['680px', '560px'],
+            area: ['680px', '620px'],
             content: formHtml,
             success: function(layero, index){
                 form.render(null, 'taskForm');
@@ -585,6 +603,14 @@ layui.use(['layer', 'form', 'laydate', 'table'], function(){
                         $('#tollFee').val('');
                         $('#mileage').val('');
                     }
+                });
+
+                // 主体工作快捷标签：点击把标签内容追加到原有内容之后，原有内容不动
+                layero.find('.main-work-tag').on('click', function(){
+                    var tag = $(this).data('tag');
+                    var $content = layero.find('#taskContent');
+                    var exist = $content.val();
+                    $content.val(exist ? exist + '\n' + tag : tag);
                 });
 
                 initUserSelect(isEdit ? (taskData.relateUserIds || '') : '', isEdit ? taskData : null);

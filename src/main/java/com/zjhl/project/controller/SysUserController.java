@@ -431,6 +431,71 @@ public class SysUserController {
     }
 
     /**
+     * 修改当前登录用户手机号（校验格式、两次输入一致、全系统唯一）
+     */
+    @PostMapping("/changePhone")
+    public Map<String, Object> changePhone(@RequestBody Map<String, Object> params) {
+        Map<String, Object> result = new HashMap<>();
+        if (!StpUtil.isLogin()) {
+            result.put("code", 401);
+            result.put("msg", "未登录");
+            return result;
+        }
+
+        String newPhone = params.get("newPhone") != null ? params.get("newPhone").toString().trim() : "";
+        String confirmPhone = params.get("confirmPhone") != null ? params.get("confirmPhone").toString().trim() : "";
+
+        if (newPhone.isEmpty()) {
+            result.put("code", 400);
+            result.put("msg", "新手机号不能为空");
+            return result;
+        }
+        if (!newPhone.matches("^1\\d{10}$")) {
+            result.put("code", 400);
+            result.put("msg", "手机号格式不正确，请输入11位数字手机号");
+            return result;
+        }
+        if (!newPhone.equals(confirmPhone)) {
+            result.put("code", 400);
+            result.put("msg", "两次输入的新手机号不一致");
+            return result;
+        }
+
+        Long userId = StpUtil.getLoginIdAsLong();
+        SysUser user = sysUserService.getById(userId);
+        if (user == null) {
+            result.put("code", 404);
+            result.put("msg", "用户不存在");
+            return result;
+        }
+
+        // 手机号唯一性校验：其他用户不得占用该手机号
+        QueryWrapper<SysUser> wrapper = new QueryWrapper<>();
+        wrapper.eq("phone", newPhone);
+        wrapper.ne("id", userId);
+        Long count = sysUserService.count(wrapper);
+        if (count > 0) {
+            result.put("code", 400);
+            result.put("msg", "该手机号已被其他用户使用");
+            return result;
+        }
+
+        SysUser updateUser = new SysUser();
+        updateUser.setId(userId);
+        updateUser.setPhone(newPhone);
+        boolean success = sysUserService.updateById(updateUser);
+        if (success) {
+            user.setPhone(newPhone);
+            result.put("code", 200);
+            result.put("msg", "手机号修改成功");
+        } else {
+            result.put("code", 500);
+            result.put("msg", "手机号修改失败");
+        }
+        return result;
+    }
+
+    /**
      * 根据ID获取用户详情
      */
     @GetMapping("/get/{id}")
